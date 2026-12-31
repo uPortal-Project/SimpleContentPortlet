@@ -80,10 +80,21 @@ public class ContentPolicyTest {
     }
 
     @Test
+    public void keepsFormattingInStrikethroughAndCaption() throws Exception {
+        final List<Element> elements =
+                clean(
+                        "<p><s>a <em>b</em></s></p>"
+                                + "<table><caption>c <strong>d</strong></caption>"
+                                + "<tbody><tr><td>9</td></tr></tbody></table>");
+        assertEquals("[p, s, em, table, caption, strong, tbody, tr, td]", names(elements));
+    }
+
+    @Test
     public void removesScriptsFromTableCaption() throws Exception {
         final List<Element> elements =
                 clean(
-                        "<table><caption onclick=\"javascript:void(0)\" background=\"/x.png\">"
+                        "<table><caption onclick=\"javascript:void(0)\" background=\"/x.png\""
+                                + " href=\"/x\" onmouseover=\"x()\">"
                                 + "Hours<script>x()</script></caption>"
                                 + "<tbody><tr><td>9</td></tr></tbody></table>");
         assertEquals("[table, caption, tbody, tr, td]", names(elements));
@@ -109,7 +120,7 @@ public class ContentPolicyTest {
     public void refusesMarkupAndPlaceholdersInAlternativeText() throws Exception {
         for (final String alt :
                 new String[] {
-                    "a &lt; b", "a {b}", "${b", "b}", "&quot;&gt;&lt;script&gt;x()&lt;/script&gt;", "&quot;><b>x</b>"
+                    "a &lt; b", "a &gt; b", "a {b}", "${b", "b}", "&quot;&gt;&lt;script&gt;x()&lt;/script&gt;", "&quot;><b>x</b>"
                 }) {
             final List<Element> elements = clean("<p><img src=\"/i.png\" alt=\"" + alt + "\"></p>");
             assertEquals(alt, "[p, img]", names(elements));
