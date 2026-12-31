@@ -1,0 +1,184 @@
+/**
+ * Licensed to Apereo under one or more contributor license
+ * agreements. See the NOTICE file distributed with this work
+ * for additional information regarding copyright ownership.
+ * Apereo licenses this file to you under the Apache License,
+ * Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License.  You may obtain a
+ * copy of the License at the following location:
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+package org.jasig.portlet.cms.service;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+
+import java.io.StringReader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+import org.apache.html.dom.HTMLDocumentImpl;
+import org.cyberneko.html.parsers.DOMFragmentParser;
+import org.junit.Before;
+import org.junit.Test;
+import org.springframework.core.io.ClassPathResource;
+import org.w3c.dom.DocumentFragment;
+import org.w3c.dom.Element;
+import org.w3c.dom.NamedNodeMap;
+import org.w3c.dom.Node;
+import org.xml.sax.InputSource;
+
+/** Tests what the content policy that the portlet ships keeps and removes. */
+public class ContentPolicyTest {
+
+    private AntiSamyStringCleaningService cleaningService;
+
+    @Before
+    public void setUp() throws Exception {
+        cleaningService = new AntiSamyStringCleaningService();
+        cleaningService.setResource(new ClassPathResource("antisamy-configuration.xml"));
+        cleaningService.setTextOnlyPolicy(
+                new ClassPathResource("antisamy-textonly-configuration.xml"));
+        cleaningService.afterPropertiesSet();
+    }
+
+    @Test
+    public void keepsStrikethrough() throws Exception {
+        final List<Element> elements = clean("<p>a <s>b</s></p>");
+        assertEquals("[p, s]", names(elements));
+        assertEquals("b", elements.get(1).getTextContent());
+    }
+
+    @Test
+    public void removesScriptsFromStrikethrough() throws Exception {
+        final List<Element> elements =
+                clean("<p><s onclick=\"x()\">b<script>x()</script></s></p>");
+        assertEquals("[p, s]", names(elements));
+        assertEquals("{}", attributes(elements.get(1)).toString());
+        assertEquals("b", elements.get(1).getTextContent());
+    }
+
+    @Test
+    public void keepsTableCaption() throws Exception {
+        final List<Element> elements =
+                clean("<table><caption>Hours</caption><tbody><tr><td>9</td></tr></tbody></table>");
+        assertEquals("[table, caption, tbody, tr, td]", names(elements));
+        assertEquals("Hours", elements.get(1).getTextContent());
+    }
+
+    @Test
+    public void removesScriptsFromTableCaption() throws Exception {
+        final List<Element> elements =
+                clean(
+                        "<table><caption onclick=\"x()\">Hours<script>x()</script></caption>"
+                                + "<tbody><tr><td>9</td></tr></tbody></table>");
+        assertEquals("[table, caption, tbody, tr, td]", names(elements));
+        assertEquals("{}", attributes(elements.get(1)).toString());
+        assertEquals("Hours", elements.get(1).getTextContent());
+    }
+
+    @Test
+    public void keepsPunctuationInAlternativeText() throws Exception {
+        assertAlt("What's new? 50% & more: yes!", "What's new? 50% &amp; more: yes!");
+        assertAlt("Bibliothèque 図書館", "Bibliothèque 図書館");
+        assertAlt("", "");
+    }
+
+    @Test
+    public void quotesStayInsideAlternativeText() throws Exception {
+        assertAlt("\" onerror=\"x()", "&quot; onerror=&quot;x()");
+        assertAlt("' onerror='x()", "' onerror='x()");
+        assertAlt("&quot; onerror=&quot;x()", "&amp;quot; onerror=&amp;quot;x()");
+    }
+
+    @Test
+    public void refusesMarkupInAlternativeText() throws Exception {
+        for (final String alt :
+                new String[] {
+                    "a &lt; b", "&quot;&gt;&lt;script&gt;x()&lt;/script&gt;", "&quot;><b>x</b>"
+                }) {
+            final List<Element> elements = clean("<p><img src=\"/i.png\" alt=\"" + alt + "\"></p>");
+            assertEquals(alt, "[p, img]", names(elements));
+            assertEquals(alt, "{src=/i.png}", attributes(elements.get(1)).toString());
+        }
+    }
+
+    @Test
+    public void refusesScriptsInOtherImageAttributes() throws Exception {
+        final String cleaned =
+                cleaningService.getSafeContent(
+                        "<p>a<img src=\"javascript:x()\" onerror=\"x()\" alt=\"What's new?\"></p>");
+        assertFalse(cleaned, cleaned.contains("javascript"));
+        assertFalse(cleaned, cleaned.contains("onerror"));
+    }
+
+    @Test
+    public void secondSaveChangesNothing() {
+        final String once =
+                cleaningService.getSafeContent(
+                        "<p><s>a</s> <img src=\"/i.png\" alt=\"It's &quot;new&quot;\"></p>"
+                                + "<table><caption>c</caption><tbody><tr><td>x</td></tr></tbody></table>");
+        // The second save may only add line breaks between the blocks
+        assertEquals(
+                once.replaceAll("\\s+", " ").trim(),
+                cleaningService.getSafeContent(once).replaceAll("\\s+", " ").trim());
+    }
+
+    /** The image keeps this alternative text, and gets no attribute but it and its address. */
+    private void assertAlt(String expected, String source) throws Exception {
+        final List<Element> elements = clean("<p><img src=\"/i.png\" alt=\"" + source + "\"></p>");
+        assertEquals("[p, img]", names(elements));
+        final Map<String, String> expectedAttributes = new TreeMap<>();
+        expectedAttributes.put("alt", expected);
+        expectedAttributes.put("src", "/i.png");
+        assertEquals(expectedAttributes, attributes(elements.get(1)));
+    }
+
+    /** Cleans the content and parses the result, as a browser does with the rendered page. */
+    private List<Element> clean(String content) throws Exception {
+        final DOMFragmentParser parser = new DOMFragmentParser();
+        final DocumentFragment fragment = new HTMLDocumentImpl().createDocumentFragment();
+        parser.parse(
+                new InputSource(new StringReader(cleaningService.getSafeContent(content))),
+                fragment);
+        final List<Element> elements = new ArrayList<>();
+        collect(fragment, elements);
+        return elements;
+    }
+
+    private static void collect(Node node, List<Element> elements) {
+        for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if (child instanceof Element) {
+                elements.add((Element) child);
+            }
+            collect(child, elements);
+        }
+    }
+
+    private static String names(List<Element> elements) {
+        final List<String> names = new ArrayList<>();
+        for (final Element element : elements) {
+            names.add(element.getTagName().toLowerCase());
+        }
+        return names.toString();
+    }
+
+    private static Map<String, String> attributes(Element element) {
+        final Map<String, String> result = new TreeMap<>();
+        final NamedNodeMap attributes = element.getAttributes();
+        for (int i = 0; i < attributes.getLength(); i++) {
+            result.put(attributes.item(i).getNodeName(), attributes.item(i).getNodeValue());
+        }
+        return result;
+    }
+}
