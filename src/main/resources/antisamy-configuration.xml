@@ -185,7 +185,7 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
 
          <attribute name="alt" description="The 'alt' attribute provides alternative text to users when its visual representation is not available">
             <regexp-list>
-                <regexp value="[^&lt;&gt;]*"/>
+                <regexp value="[^&lt;&gt;{}]*"/>
             </regexp-list>
          </attribute>
 

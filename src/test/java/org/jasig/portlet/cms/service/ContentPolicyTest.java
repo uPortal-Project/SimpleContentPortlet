@@ -20,6 +20,7 @@ package org.jasig.portlet.cms.service;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import java.io.StringReader;
 import java.util.ArrayList;
@@ -62,7 +63,9 @@ public class ContentPolicyTest {
     @Test
     public void removesScriptsFromStrikethrough() throws Exception {
         final List<Element> elements =
-                clean("<p><s onclick=\"x()\">b<script>x()</script></s></p>");
+                clean(
+                        "<p><s onclick=\"javascript:void(0)\" href=\"/x\">"
+                                + "b<script>x()</script></s></p>");
         assertEquals("[p, s]", names(elements));
         assertEquals("{}", attributes(elements.get(1)).toString());
         assertEquals("b", elements.get(1).getTextContent());
@@ -80,7 +83,8 @@ public class ContentPolicyTest {
     public void removesScriptsFromTableCaption() throws Exception {
         final List<Element> elements =
                 clean(
-                        "<table><caption onclick=\"x()\">Hours<script>x()</script></caption>"
+                        "<table><caption onclick=\"javascript:void(0)\" background=\"/x.png\">"
+                                + "Hours<script>x()</script></caption>"
                                 + "<tbody><tr><td>9</td></tr></tbody></table>");
         assertEquals("[table, caption, tbody, tr, td]", names(elements));
         assertEquals("{}", attributes(elements.get(1)).toString());
@@ -102,10 +106,10 @@ public class ContentPolicyTest {
     }
 
     @Test
-    public void refusesMarkupInAlternativeText() throws Exception {
+    public void refusesMarkupAndPlaceholdersInAlternativeText() throws Exception {
         for (final String alt :
                 new String[] {
-                    "a &lt; b", "&quot;&gt;&lt;script&gt;x()&lt;/script&gt;", "&quot;><b>x</b>"
+                    "a &lt; b", "a {b}", "${b", "b}", "&quot;&gt;&lt;script&gt;x()&lt;/script&gt;", "&quot;><b>x</b>"
                 }) {
             final List<Element> elements = clean("<p><img src=\"/i.png\" alt=\"" + alt + "\"></p>");
             assertEquals(alt, "[p, img]", names(elements));
@@ -128,6 +132,9 @@ public class ContentPolicyTest {
                 cleaningService.getSafeContent(
                         "<p><s>a</s> <img src=\"/i.png\" alt=\"It's &quot;new&quot;\"></p>"
                                 + "<table><caption>c</caption><tbody><tr><td>x</td></tr></tbody></table>");
+        assertTrue(once, once.contains("<s>a</s>"));
+        assertTrue(once, once.contains("<caption>c</caption>"));
+        assertTrue(once, once.contains("alt=\"It's &quot;new&quot;\""));
         // The second save may only add line breaks between the blocks
         assertEquals(
                 once.replaceAll("\\s+", " ").trim(),
