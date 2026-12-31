@@ -24,6 +24,7 @@ import java.util.Locale;
 
 import javax.portlet.PortletRequest;
 
+import org.jasig.portlet.cms.service.ContentPlaceholders;
 import org.jasig.portlet.cms.service.dao.IContentDao;
 import org.junit.Before;
 import org.junit.Test;
@@ -31,7 +32,6 @@ import org.junit.runner.RunWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
-import org.springframework.core.env.PropertyResolver;
 
 @RunWith(MockitoJUnitRunner.class)
 public class ViewContentControllerTest {
@@ -39,7 +39,7 @@ public class ViewContentControllerTest {
     @Mock PortletRequest request;
     @Mock IContentDao contentDao;
     @Mock
-    PropertyResolver propertyResolver;
+    ContentPlaceholders contentPlaceholders;
     
     String content = "<h1>Title</h1><p>content</p>";
 
@@ -49,7 +49,7 @@ public class ViewContentControllerTest {
     @Before
     public void setUp() {
         when(contentDao.getContent(request, Locale.US.toString())).thenReturn(content);
-        when(propertyResolver.resolvePlaceholders(content)).thenReturn(content);
+        when(contentPlaceholders.replace(content)).thenReturn(content);
         when(request.getLocale()).thenReturn(Locale.US);
     }
     

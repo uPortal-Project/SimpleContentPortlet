@@ -64,7 +64,6 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
         <regexp name="colorCode" value="(#([0-9a-fA-F]{6}|[0-9a-fA-F]{3}))"/>
 
         <regexp name="number" value="[0-9]+"/>
-        <regexp name="anything" value=".*"/>
         <regexp name="numberOrPercent" value="(\d)+(%{0,1})"/>
         <regexp name="paragraph" value="([\p{L}\p{N},'\.\s\-_\(\)]|&amp;[0-9]{2};)*"/>
         <regexp name="htmlId" value="[a-zA-Z0-9-_]+"/>
@@ -326,7 +325,7 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
 
         <attribute name="nowrap" description="The 'nowrap' attribute tells the browser not to wrap text that goes over one line">
             <regexp-list>
-                <regexp name="anything"/>
+                <regexp value="[\w\-]*"/>
                 <!-- <regexp value="(nowrap){0,1}"/>  -->
             </regexp-list>
         </attribute>
@@ -444,19 +443,19 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
 
          <attribute name="disabled">
             <regexp-list>
-                <regexp name="anything"/>
+                <regexp value="[\w\-]*"/>
             </regexp-list>
          </attribute>
 
          <attribute name="readonly">
             <regexp-list>
-                <regexp name="anything"/>
+                <regexp value="[\w\-]*"/>
             </regexp-list>
          </attribute>
 
          <attribute name="accesskey">
             <regexp-list>
-                <regexp name="anything"/>
+                <regexp value="[\w\-]*"/>
             </regexp-list>
          </attribute>
 
@@ -606,7 +605,7 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
             <attribute name="onBlur"/>
             <attribute name="nohref">
                 <regexp-list>
-                    <regexp name="anything"/>
+                    <regexp value="[\w\-]*"/>
                 </regexp-list>
             </attribute>
             <attribute name="rel">

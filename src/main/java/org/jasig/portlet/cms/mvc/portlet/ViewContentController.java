@@ -23,9 +23,9 @@ import java.util.Locale;
 import javax.portlet.PortletRequest;
 
 import com.liferay.portletmvc4spring.bind.annotation.RenderMapping;
+import org.jasig.portlet.cms.service.ContentPlaceholders;
 import org.jasig.portlet.cms.service.dao.IContentDao;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.env.PropertyResolver;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -41,7 +41,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 public class ViewContentController {
 
     @Autowired
-    private PropertyResolver propertyResolver;
+    private ContentPlaceholders contentPlaceholders;
 
     @Autowired
     private IContentDao contentDao;
@@ -65,6 +65,6 @@ public class ViewContentController {
     @ModelAttribute("content")
     public String getContent(PortletRequest request){
         Locale locale = request.getLocale();
-        return propertyResolver.resolvePlaceholders(contentDao.getContent(request, locale.toString()));
+        return contentPlaceholders.replace(contentDao.getContent(request, locale.toString()));
     }
 }

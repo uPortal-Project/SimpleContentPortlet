@@ -138,6 +138,16 @@ public class ContentPolicyTest {
     }
 
     @Test
+    public void keepsOnlyWordsInSwitches() throws Exception {
+        final List<Element> elements =
+                clean(
+                        "<table><tbody><tr><td nowrap=\"nowrap\">a</td><td nowrap=\"{a}\">b</td>"
+                                + "</tr></tbody></table>");
+        assertEquals("{nowrap=nowrap}", attributes(elements.get(3)).toString());
+        assertEquals("{}", attributes(elements.get(4)).toString());
+    }
+
+    @Test
     public void removesStyles() throws Exception {
         final List<Element> elements =
                 clean(
