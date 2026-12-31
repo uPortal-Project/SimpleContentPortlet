@@ -170,6 +170,71 @@ public class ContentPolicyTest {
     }
 
     @Test
+    public void writesCdataSectionsAsText() throws Exception {
+        for (final String[] section :
+                new String[][] {
+                    {"<![CDATA[a & <b>b</b>]]>", "a & <b>b</b>"},
+                    {"<![cdata[a]]>", "a"},
+                    {"<![CDATA[><img src=\"/i.png\">]]>", "><img src=\"/i.png\">"},
+                    {"<![CDATA[a]]><![CDATA[b]]>", "ab"},
+                    {"<![CDATA[]]>a", "a"},
+                    {"<![CDATA[a ]] > ]>b]]>", "a ]] > ]>b"},
+                    {"<![CDATA[<i>a</i>", "<![CDATA[a"},
+                    {"<![CD\u0000ATA[<i>a</i>]]>", "<i>a</i>"},
+                    {"<![\u000BCDATA\uFFFE[<i>a</i>]]>", "<i>a</i>"},
+                    {"<![CDATA\uD800[<i>a</i>]]>", "<i>a</i>"},
+                    {"<![CD<![CDATA[]]>ATA[<i>a</i>]]>", "<![CDATA[a]]>"},
+                    {"<![CD<![CDATA[ATA[]]><i>a</i>", "<![CDATA[a"},
+                }) {
+            final String saved = cleaningService.getSafeContent("<div>" + section[0] + "</div>");
+            assertFalse(saved, saved.toUpperCase().contains("<![CDATA["));
+            final List<Element> elements = clean("<div>" + section[0] + "</div>");
+            assertEquals(section[0], "div", elements.get(0).getTagName().toLowerCase());
+            assertEquals(section[0], 0, countOf("img", elements));
+            assertEquals(
+                    section[0],
+                    section[1],
+                    elements.get(0).getTextContent().trim());
+        }
+    }
+
+    @Test
+    public void keepsContentAfterUnfinishedSection() throws Exception {
+        for (final String before :
+                new String[] {"<!-- <![CDATA[ -->", "<p title=\"<![CDATA[\">a</p>", "<![CDATA["}) {
+            final List<Element> elements = clean(before + "<p class=\"last\">b</p>");
+            assertEquals(before, "b", elements.get(elements.size() - 1).getTextContent());
+            assertEquals(
+                    before,
+                    "{class=last}",
+                    attributes(elements.get(elements.size() - 1)).toString());
+        }
+    }
+
+    @Test
+    public void keepsCharactersOfEveryPlane() throws Exception {
+        assertEquals(
+                "\uD83D\uDE00 \u56F3 \u00E9",
+                clean("<p>\uD83D\uDE00 \u56F3 \u00E9</p>").get(0).getTextContent().trim());
+    }
+
+    @Test
+    public void searchTextHasNoCdataSection() {
+        final String text = cleaningService.getTextContent("<p><![CDATA[<i>a word</i>]]></p>");
+        assertFalse(text, text.contains("<"));
+        assertTrue(text, text.contains("a word"));
+    }
+
+    @Test(timeout = 5000)
+    public void savesManyUnfinishedSectionsQuickly() {
+        final StringBuilder content = new StringBuilder("<p>a</p>");
+        for (int i = 0; i < 40000; i++) {
+            content.append("<![CD<![CDATA[");
+        }
+        assertTrue(cleaningService.getSafeContent(content.toString()).contains("<p>a</p>"));
+    }
+
+    @Test
     public void findsTextAfterStyleElement() {
         assertTrue(
                 cleaningService
@@ -230,6 +295,16 @@ public class ContentPolicyTest {
             }
             collect(child, elements);
         }
+    }
+
+    private static int countOf(String name, List<Element> elements) {
+        int count = 0;
+        for (final Element element : elements) {
+            if (element.getTagName().equalsIgnoreCase(name)) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static String names(List<Element> elements) {
