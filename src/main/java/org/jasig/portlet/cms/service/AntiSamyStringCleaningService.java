@@ -19,6 +19,7 @@
 package org.jasig.portlet.cms.service;
 
 import java.io.InputStream;
+import java.util.regex.Pattern;
 
 import org.apache.commons.io.IOUtils;
 import org.jasig.portlet.cms.mvc.exception.StringCleaningException;
@@ -44,6 +45,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class AntiSamyStringCleaningService implements IStringCleaningService,
         InitializingBean {
+
+    private static final Pattern STYLE_END =
+            Pattern.compile("</style[\\s/][^<>]*>", Pattern.CASE_INSENSITIVE);
 
     private Policy policy;
     private Policy textOnlyPolicy;
@@ -103,7 +107,7 @@ public class AntiSamyStringCleaningService implements IStringCleaningService,
     public String getSafeContent(String content) {
         try {
             AntiSamy as = getAntiSamyInstance();
-            CleanResults cr = as.scan(content, policy);
+            CleanResults cr = as.scan(withPlainStyleEnds(content), policy);
             return cr.getCleanHTML();
         } catch (ScanException e) {
             throw new StringCleaningException("Failed to scan new content", e);
@@ -118,7 +122,7 @@ public class AntiSamyStringCleaningService implements IStringCleaningService,
 	public String getTextContent(String content) {
 		try {
             AntiSamy as = getAntiSamyInstance();
-            CleanResults cr = as.scan(content, textOnlyPolicy);
+            CleanResults cr = as.scan(withPlainStyleEnds(content), textOnlyPolicy);
             return cr.getCleanHTML();
         } catch (ScanException e) {
             throw new StringCleaningException("Failed to scan content for text summary", e);
@@ -126,6 +130,14 @@ public class AntiSamyStringCleaningService implements IStringCleaningService,
             throw new StringCleaningException("Exception while getting text summary of content", e);
         }
 	}
+
+    /**
+     * Writes every end tag of a style element as <code>&lt;/style&gt;</code>, the only form that the
+     * parser knows, so that a style element ends where it ends in a browser.
+     */
+    private static String withPlainStyleEnds(String content) {
+        return content == null ? null : STYLE_END.matcher(content).replaceAll("</style>");
+    }
 
 	/**
      * Just returns a new AntiSamy instance.  This method is mostly to help

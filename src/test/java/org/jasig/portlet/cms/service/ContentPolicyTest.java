@@ -138,6 +138,45 @@ public class ContentPolicyTest {
     }
 
     @Test
+    public void removesStyles() throws Exception {
+        final List<Element> elements =
+                clean(
+                        "<style type=\"text/css\">p { color: red }</style>"
+                                + "<p style=\"text-align:center\" class=\"lead\">a "
+                                + "<span style=\"\">b</span></p>");
+        assertEquals("[p, span]", names(elements));
+        assertEquals("{class=lead}", attributes(elements.get(0)).toString());
+        assertEquals("{}", attributes(elements.get(1)).toString());
+        assertEquals("a b", elements.get(0).getTextContent());
+    }
+
+    @Test
+    public void keepsContentAfterStyleElement() throws Exception {
+        for (final String end : new String[] {"</style>", "</style >", "</STYLE\n\t>", "</style/>"}) {
+            final List<Element> elements = clean("<style>p { color: red }" + end + "<p>a</p>");
+            assertEquals(end, "[p]", names(elements));
+            assertEquals(end, "a", elements.get(0).getTextContent());
+        }
+    }
+
+    @Test
+    public void findsTextAfterStyleElement() {
+        assertTrue(
+                cleaningService
+                        .getTextContent("<style>p { color: red }</style ><p>a word</p>")
+                        .contains("a word"));
+    }
+
+    @Test(timeout = 5000)
+    public void savesManyUnfinishedEndTagsQuickly() {
+        final StringBuilder content = new StringBuilder("<p>a</p>");
+        for (int i = 0; i < 40000; i++) {
+            content.append("</style ");
+        }
+        assertTrue(cleaningService.getSafeContent(content.toString()).contains("<p>a</p>"));
+    }
+
+    @Test
     public void secondSaveChangesNothing() {
         final String once =
                 cleaningService.getSafeContent(

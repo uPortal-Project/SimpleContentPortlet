@@ -190,9 +190,6 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
          </attribute>
 
 
-        <!-- the "style" attribute will be validated by an inline stylesheet scanner, so no need to define anything here - i hate having to special case this but no other choice -->
-         <attribute name="style" description="The 'style' attribute provides the ability for users to change many attributes of the tag's contents using a strict syntax"/>
-
          <attribute name="media">
             <literal-list>
                 <literal value="screen"/>
@@ -501,7 +498,6 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
     <global-tag-attributes>
         <!-- Not valid in base, head, html, meta, param, script, style, and title elements. -->
         <attribute name="id"/>
-        <attribute name="style"/>
         <attribute name="title"/>
         <attribute name="class"/>
         <!-- Not valid in base, br, frame, frameset, hr, iframe, param, and script elements.  -->
@@ -637,14 +633,7 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
 
         <!-- Stylesheet Tags -->
 
-        <tag name="style" action="validate">
-            <attribute name="type">
-                <literal-list>
-                    <literal value="text/css"/>
-                </literal-list>
-            </attribute>
-            <attribute name="media"/>
-        </tag>
+        <tag name="style" action="remove"/>
 
         <tag name="span" action="validate"/>
 
