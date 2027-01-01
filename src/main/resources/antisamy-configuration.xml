@@ -64,7 +64,6 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
         <regexp name="colorCode" value="(#([0-9a-fA-F]{6}|[0-9a-fA-F]{3}))"/>
 
         <regexp name="number" value="[0-9]+"/>
-        <regexp name="anything" value=".*"/>
         <regexp name="numberOrPercent" value="(\d)+(%{0,1})"/>
         <regexp name="paragraph" value="([\p{L}\p{N},'\.\s\-_\(\)]|&amp;[0-9]{2};)*"/>
         <regexp name="htmlId" value="[a-zA-Z0-9-_]+"/>
@@ -185,13 +184,10 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
 
          <attribute name="alt" description="The 'alt' attribute provides alternative text to users when its visual representation is not available">
             <regexp-list>
-                <regexp name="paragraph"/>
+                <regexp value="[^&lt;&gt;{}]*"/>
             </regexp-list>
          </attribute>
 
-
-        <!-- the "style" attribute will be validated by an inline stylesheet scanner, so no need to define anything here - i hate having to special case this but no other choice -->
-         <attribute name="style" description="The 'style' attribute provides the ability for users to change many attributes of the tag's contents using a strict syntax"/>
 
          <attribute name="media">
             <literal-list>
@@ -329,7 +325,7 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
 
         <attribute name="nowrap" description="The 'nowrap' attribute tells the browser not to wrap text that goes over one line">
             <regexp-list>
-                <regexp name="anything"/>
+                <regexp value="[\w\-]*"/>
                 <!-- <regexp value="(nowrap){0,1}"/>  -->
             </regexp-list>
         </attribute>
@@ -447,19 +443,19 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
 
          <attribute name="disabled">
             <regexp-list>
-                <regexp name="anything"/>
+                <regexp value="[\w\-]*"/>
             </regexp-list>
          </attribute>
 
          <attribute name="readonly">
             <regexp-list>
-                <regexp name="anything"/>
+                <regexp value="[\w\-]*"/>
             </regexp-list>
          </attribute>
 
          <attribute name="accesskey">
             <regexp-list>
-                <regexp name="anything"/>
+                <regexp value="[\w\-]*"/>
             </regexp-list>
          </attribute>
 
@@ -501,7 +497,6 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
     <global-tag-attributes>
         <!-- Not valid in base, head, html, meta, param, script, style, and title elements. -->
         <attribute name="id"/>
-        <attribute name="style"/>
         <attribute name="title"/>
         <attribute name="class"/>
         <!-- Not valid in base, br, frame, frameset, hr, iframe, param, and script elements.  -->
@@ -568,6 +563,7 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
         <tag name="samp" action="validate"/>
         <tag name="sub" action="validate"/>
         <tag name="sup" action="validate"/>
+        <tag name="s" action="validate"/>
         <tag name="strike" action="validate"/>
         <tag name="center" action="validate"/>
         <tag name="blockquote" action="validate"/>
@@ -609,7 +605,7 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
             <attribute name="onBlur"/>
             <attribute name="nohref">
                 <regexp-list>
-                    <regexp name="anything"/>
+                    <regexp value="[\w\-]*"/>
                 </regexp-list>
             </attribute>
             <attribute name="rel">
@@ -636,14 +632,7 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
 
         <!-- Stylesheet Tags -->
 
-        <tag name="style" action="validate">
-            <attribute name="type">
-                <literal-list>
-                    <literal value="text/css"/>
-                </literal-list>
-            </attribute>
-            <attribute name="media"/>
-        </tag>
+        <tag name="style" action="remove"/>
 
         <tag name="span" action="validate"/>
 
@@ -758,6 +747,7 @@ configuration is fairly permissive, but bans javascript, frames, and iframes.
             <attribute name="valign"/>
         </tag>
 
+        <tag name="caption" action="validate"/>
         <tag name="table" action="validate">
             <attribute name="height"/>
             <attribute name="width"/>

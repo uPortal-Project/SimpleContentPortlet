@@ -60,8 +60,8 @@
                  arbitrary content in the portal, including content potentially vulnerable to XSS attacks.
                  Set to false only if you trust all users who have administrative access to your portal.
 
-                 NOTE:  The CKEditor also does filtering and removes script and other elements.  That filtering is
-                 separate from this filtering. -->
+                 NOTE:  If this is true, the content is edited in the portal's HTML editor, which writes a fixed
+                 list of elements.  If it is false, the content is edited in a plain text box. -->
             <preference>
                 <name>cleanContent</name>
                 <value>true</value>
@@ -117,8 +117,7 @@
                  arbitrary content in the portal, including content potentially vulnerable to XSS attacks.
                  Set to false only if you trust all users who have administrative access to your portal.
 
-                 NOTE:  The CKEditor also does filtering and removes script and other elements.  That filtering is
-                 separate from this filtering. -->
+                 NOTE:  The content is edited in a plain text box. -->
             <preference>
                 <name>cleanContent</name>
                 <value>false</value>
