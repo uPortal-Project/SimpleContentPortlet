@@ -219,6 +219,51 @@ public class ContentPolicyTest {
     }
 
     @Test
+    public void leavesOutProcessingInstructions() throws Exception {
+        for (final String[] sample :
+                new String[][] {
+                    {"a<?x b ?>c", "a c"},
+                    {"a<?xml:namespace prefix=\"o\" ns=\"urn:x\" />c", "a c"},
+                    {"a<?x ><i>b</i>?>c", "a b?>c"},
+                    {"a<<?x>?y ><i>b</i>", "a< ?y >b"},
+                    {"a<?\u0000x ><i>b</i>", "a b"},
+                    {"a<\u0001?x ><i>b</i>", "a b"},
+                    {"a<?<![CDATA[x]]>b", "a"},
+                    {"<![CDATA[<?x ?>]]>b", "<?x ?>b"},
+                    {"a<?x b", "a"},
+                }) {
+            final String saved = cleaningService.getSafeContent("<div>" + sample[0] + "</div>");
+            assertFalse(saved, saved.contains("<?"));
+            final List<Element> elements = clean("<div>" + sample[0] + "</div>");
+            assertEquals(sample[0], sample[1], elements.get(0).getTextContent().trim());
+        }
+    }
+
+    @Test
+    public void cleansImageAfterProcessingInstruction() throws Exception {
+        final List<Element> elements =
+                clean("<p><?x ><img src=\"/i.png\" onerror=\"x()\" alt=\"a\">?></p>");
+        assertEquals("[p, img]", names(elements));
+        assertEquals("{alt=a, src=/i.png}", attributes(elements.get(1)).toString());
+    }
+
+    @Test
+    public void searchTextHasNoProcessingInstruction() {
+        final String text = cleaningService.getTextContent("<p>a<?x ?> word<?y</p>");
+        assertFalse(text, text.contains("<"));
+        assertTrue(text, text.contains("word"));
+    }
+
+    @Test(timeout = 5000)
+    public void savesManyUnfinishedInstructionsQuickly() {
+        final StringBuilder content = new StringBuilder("<p>a</p>");
+        for (int i = 0; i < 100000; i++) {
+            content.append("<?x ");
+        }
+        assertTrue(cleaningService.getSafeContent(content.toString()).contains("<p>a</p>"));
+    }
+
+    @Test
     public void searchTextHasNoCdataSection() {
         final String text = cleaningService.getTextContent("<p><![CDATA[<i>a word</i>]]></p>");
         assertFalse(text, text.contains("<"));

@@ -55,6 +55,7 @@ public class AntiSamyStringCleaningService implements IStringCleaningService,
     private static final String CDATA_END = "]]>";
     private static final Pattern CDATA_START =
             Pattern.compile("<!\\[CDATA\\[", Pattern.CASE_INSENSITIVE);
+    private static final Pattern INSTRUCTION = Pattern.compile("<\\?[^>]*(?:>|\\z)");
     private static final Pattern STYLE_END =
             Pattern.compile("</style[\\s/][^<>]*>", Pattern.CASE_INSENSITIVE);
 
@@ -146,7 +147,7 @@ public class AntiSamyStringCleaningService implements IStringCleaningService,
             return null;
         }
         final String xml = NOT_XML.matcher(content).replaceAll("");
-        return withPlainStyleEnds(withTextForCdata(xml));
+        return withPlainStyleEnds(withoutInstructions(withTextForCdata(xml)));
     }
 
     /**
@@ -169,6 +170,14 @@ public class AntiSamyStringCleaningService implements IStringCleaningService,
         result.append(content, done, content.length());
         // The text around a section can add up to the start of another one
         return CDATA_START.matcher(result).replaceAll("&lt;![CDATA[");
+    }
+
+    /**
+     * Leaves out processing instructions, which HTML doesn't have. One ends at the first
+     * <code>&gt;</code>, as in a browser. The space keeps the text around it apart.
+     */
+    private static String withoutInstructions(String content) {
+        return INSTRUCTION.matcher(content).replaceAll(" ");
     }
 
     /**
